@@ -2,12 +2,16 @@ import { createServerClient, type SetAllCookies } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 
 export async function proxy(request: NextRequest) {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+    if (!url || !publishableKey) return NextResponse.next();
+
     const cookieWrites: Parameters<SetAllCookies>[0] = [];
     const authHeaders = new Headers();
 
     const supabase = createServerClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+        url,
+        publishableKey,
         {
             cookies: {
                 getAll: () => request.cookies.getAll(),
@@ -37,5 +41,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-    matcher: ["/sign-in", "/account", "/sign-out"],
+    matcher: ["/", "/sign-in", "/account", "/sign-out"],
 };

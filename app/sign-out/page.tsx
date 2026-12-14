@@ -31,7 +31,22 @@ export default function SignOutPage(props: SignOutProps) {
             </Suspense>
 
             <form action={signOut} className="flex items-center gap-4">
-                <button className="rounded bg-blue-700 px-4 py-2 text-white" type="submit">
+                <button
+                    className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-blue-700 px-4 text-sm font-semibold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
+                    type="submit"
+                >
+                    <svg
+                        aria-hidden="true"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className="size-5"
+                    >
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 7l5 5-5 5M21 12H9" />
+                    </svg>
                     Sign out
                 </button>
                 <Link className="underline" href="/account">
