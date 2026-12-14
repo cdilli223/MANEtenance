@@ -59,6 +59,7 @@ export const ISSUE_TYPES = {
   Printer: ["Paper jam", "Printer offline", "Print quality", "Toner or ink", "Other"],
   "Water fountain": ["No water", "Water leak", "Temperature issue", "Button or sensor", "Other"],
   Bathroom: ["Plumbing", "Out of supplies", "Cleanliness", "Fixture not working", "Accessibility", "Other"],
+  General: ["Maintenance issue", "Other"],
 } as const;
 
 export type ReportableResourceKind = keyof typeof ISSUE_TYPES;
@@ -141,9 +142,9 @@ export function createReport(input: ReportInput): Report {
   else if (location && !location.appliances.includes(appliance)) {
     issues.push(`"${appliance}" is not an appliance at ${location.name}`);
   }
-  const resourceKind = getReportableResourceKind(appliance);
+  const resourceKind = getReportableResourceKind(appliance) ?? "General";
   if (!issueType) issues.push("issue type is required");
-  else if (resourceKind && !(ISSUE_TYPES[resourceKind] as readonly string[]).includes(issueType)) {
+  else if (!(ISSUE_TYPES[resourceKind] as readonly string[]).includes(issueType)) {
     issues.push(`"${issueType}" is not a valid issue for ${resourceKind.toLowerCase()}s`);
   }
   if (area && area.length > 100) issues.push("area must be 100 characters or fewer");

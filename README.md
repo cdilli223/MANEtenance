@@ -28,6 +28,10 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
+## Sign-in
+
+Sign-in is required to access the campus map and submit reports. Copy `.env.example` to `.env.local` and set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for the Supabase Auth project. Set those variables when building and deploying the app as well. Enable email/password authentication and create users in Supabase Auth before signing in. The account menu on the map includes sign-out.
+
 ## Report storage
 
 The report form records a resource, issue type, Columbia UNI, and optional details. In local development, reports are written to `reporting_tests/` unless Supabase is configured.
@@ -40,7 +44,7 @@ To save reports to Supabase:
 
 Production requires both Supabase variables. Without them, submissions return an error instead of writing to ephemeral host storage.
 
-The app also exposes `POST /api/reports` for JSON clients. Required fields are `name`, `uni`, `locationId`, `appliance`, and `issueType`; `area` and `description` are optional. A successful response includes a short `reference`.
+The app also exposes `POST /api/reports` for JSON clients with an authenticated Supabase session cookie. Required fields are `name`, `uni`, `locationId`, `appliance`, and `issueType`; `area` and `description` are optional. A successful response includes a short `reference`.
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 

@@ -5,6 +5,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type PointerEven
 import { ExtrudedBuilding, type BuildingModelDefinition, type MapPoint } from "./components/ExtrudedBuilding";
 import { FloorPlanMap } from "./components/FloorPlanMap";
 import { getFloorPlan, type Resource } from "@/lib/floorPlans";
+import { getLocation } from "@/lib/locations";
 import "./components/responsive-map.css";
 
 const floors = Object.fromEntries(
@@ -62,6 +63,20 @@ const campusBuildings: { name: string; x: number; y: number; lerner?: boolean }[
   { name: "John Jay", x: 0.81, y: 0.95 }, { name: "Hartley", x: 0.87, y: 0.86 },
   { name: "Wallach", x: 0.87, y: 0.94 },
 ];
+
+const campusLocationIds: Record<string, string> = {
+  "Northwest Corner": "northwest-corner", "Pupin": "pupin", "Schapiro CEPSR": "schapiro-cepsr",
+  "Mudd": "mudd", "Engineering Terrace": "engineering-terrace", "Computer Science": "computer-science",
+  "Chandler": "chandler", "Havemeyer": "havemeyer", "Havemeyer Extension": "havemeyer-extension",
+  "University Hall": "university-hall", "Fairchild": "fairchild", "Behavioral Lab": "behavioral-lab",
+  "Schermerhorn Extension": "schermerhorn-extension", "Uris": "uris", "Schermerhorn": "schermerhorn",
+  "Mathematics": "mathematics", "Computer Center": "computer-center", "Earl Hall": "earl",
+  "Low Library": "low-library", "Avery": "avery", "Fayerweather": "fayerweather", "St. Paul's Chapel": "st-pauls",
+  "Buell Hall": "buell", "Lewisohn": "lewisohn", "Philosophy": "philosophy", "Dodge Miller Theatre": "dodge-miller",
+  "Kent": "kent", "Pulitzer": "pulitzer", "Hamilton": "hamilton", "Furnald": "furnald",
+  "Bookstore": "lerner-hall", "Carman": "carman", "Butler Library": "butler-library", "John Jay": "john-jay",
+  "Hartley": "hartley", "Wallach": "wallach",
+};
 
 const mapFootprints: { name: string; d: string; x: number; y: number; size: number; rotate?: number }[] = [
   { name: "Northwest Corner", d: "M82 64H137V213H82Z", x: 109, y: 138, size: 7, rotate: -90 },
@@ -167,6 +182,7 @@ export function ReportMap() {
   const [cameraFlat, setCameraFlat] = useState(false);
   const [buildingListOpen, setBuildingListOpen] = useState(false);
   const [buildingSearch, setBuildingSearch] = useState("");
+  const [selectedCampusLocation, setSelectedCampusLocation] = useState<string | null>(null);
   const [isDraggingMap, setIsDraggingMap] = useState(false);
   const [hoveredResource, setHoveredResource] = useState<{ name: string; onMap: boolean } | null>(null);
   const [focusedResource, setFocusedResource] = useState<{ name: string; onMap: boolean } | null>(null);
@@ -191,6 +207,7 @@ export function ReportMap() {
   const activeResource = activeInteraction?.name ?? null;
   const activeMapResource = activeInteraction?.onMap ? activeInteraction.name : null;
   const focusedFloor = hoveredFloor ?? (floorChosen ? floor : null);
+  const selectedBuilding = selectedCampusLocation ? getLocation(selectedCampusLocation) : undefined;
 
   useLayoutEffect(() => {
     if (stage !== "building") return;
@@ -350,6 +367,7 @@ export function ReportMap() {
   }
 
   function zoomToLerner() {
+    setSelectedCampusLocation(null);
     const frame = mapViewport.current?.getBoundingClientRect();
     const target = lernerTargetRef.current?.getBoundingClientRect();
     if (!frame || !target) {
@@ -373,6 +391,12 @@ export function ReportMap() {
   function resetCampusView() {
     setCamera({ x: 0, y: 0, scale: 1 });
     setBuildingListOpen(false);
+    setSelectedCampusLocation(null);
+  }
+
+  function selectCampusBuilding(name: string, x: number, y: number) {
+    setSelectedCampusLocation(campusLocationIds[name] ?? null);
+    focusCampusLocation(x, y);
   }
 
   function returnToCampus() {
@@ -399,7 +423,7 @@ export function ReportMap() {
       <header className="topbar">
         <Link href="/" className="brand-mark" aria-label="Mane-tenance home"><PixelLion /></Link>
         <div className="topbar-title"><strong>MANEtenance</strong><span className="eyebrow">COLUMBIA CARES</span></div>
-        <div className="topbar-right"><span className="xp-pill">★ 250&nbsp; XP</span><span className="avatar">AR</span></div>
+        <div className="topbar-right"><span className="xp-pill">★ 250&nbsp; XP</span><Link href="/account" className="avatar" aria-label="Your account">♙</Link></div>
       </header>
 
       <div className="map-content">
@@ -413,9 +437,10 @@ export function ReportMap() {
         {stage === "campus" ? (
           <section className={`campus-card ${zooming ? "is-zooming" : ""} ${campusReveal ? "campus-reveal" : ""}`} aria-label="Columbia campus map">
             <div className={`campus-image-wrap ${isDraggingMap ? "is-dragging" : ""}`} ref={mapViewport} onPointerDown={startMapDrag} onPointerMove={moveMapDrag} onPointerUp={endMapDrag} onPointerCancel={endMapDrag} onWheel={handleMapWheel}>
-              <CampusArtwork onLernerSelect={zoomToLerner} onBuildingSelect={(_name, x, y) => focusCampusLocation(x, y)} camera={camera} lernerTargetRef={lernerTargetRef} lernerTilt={zooming || cameraFlat} cameraPitch={cameraFlat ? "0deg" : "55deg"} cameraFlat={cameraFlat} onCameraTransitionEnd={finishLernerZoom} />
+              <CampusArtwork onLernerSelect={zoomToLerner} onBuildingSelect={selectCampusBuilding} camera={camera} lernerTargetRef={lernerTargetRef} lernerTilt={zooming || cameraFlat} cameraPitch={cameraFlat ? "0deg" : "55deg"} cameraFlat={cameraFlat} onCameraTransitionEnd={finishLernerZoom} />
             </div>
-            {buildingListOpen && <aside id="building-directory" className="building-directory" aria-label="Campus buildings"><div className="directory-title"><span className="eyebrow">CAMPUS BUILDINGS</span><button onClick={() => setBuildingListOpen(false)} aria-label="Close building list">×</button></div><input value={buildingSearch} onChange={(event) => setBuildingSearch(event.target.value)} placeholder="Search buildings" aria-label="Search buildings" /><div className="directory-list">{campusBuildings.filter(({ name }) => name.toLowerCase().includes(buildingSearch.toLowerCase())).map((building) => <button key={building.name} onClick={() => building.lerner ? zoomToLerner() : focusCampusLocation(building.x, building.y)}><span>{building.name}</span><b>{building.lerner ? "REPORT HERE ↗" : "⌖"}</b></button>)}</div></aside>}
+            {buildingListOpen && <aside id="building-directory" className="building-directory" aria-label="Campus buildings"><div className="directory-title"><span className="eyebrow">CAMPUS BUILDINGS</span><button onClick={() => setBuildingListOpen(false)} aria-label="Close building list">×</button></div><input value={buildingSearch} onChange={(event) => setBuildingSearch(event.target.value)} placeholder="Search buildings" aria-label="Search buildings" /><div className="directory-list">{campusBuildings.filter(({ name }) => name.toLowerCase().includes(buildingSearch.toLowerCase())).map((building) => <button key={building.name} onClick={() => building.lerner ? zoomToLerner() : selectCampusBuilding(building.name, building.x, building.y)}><span>{building.name}</span><b>{building.lerner ? "REPORT HERE ↗" : "⌖"}</b></button>)}{"dodge fitness center".includes(buildingSearch.toLowerCase()) && <Link href="/report/dodge-gym" className="directory-report-link">Dodge Fitness Center ↗</Link>}</div></aside>}
+            {selectedBuilding && <div className="building-report-callout"><span>{selectedBuilding.name}</span><Link href={`/report/${selectedBuilding.id}`}>Report an issue ↗</Link><button type="button" aria-label="Close building details" onClick={() => setSelectedCampusLocation(null)}>×</button></div>}
             <div className="map-zoom-controls" role="group" aria-label="Map controls">
               <button className="building-list-toggle" onClick={() => setBuildingListOpen((open) => !open)} aria-label="Find a building" aria-expanded={buildingListOpen} aria-controls={buildingListOpen ? "building-directory" : undefined} title="Find a building"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></svg></button>
               <button onClick={() => zoomBy(1.35)} aria-label="Zoom in">+</button><button onClick={() => zoomBy(1 / 1.35)} aria-label="Zoom out">−</button><button onClick={resetCampusView} aria-label="Reset map view">⌂</button>

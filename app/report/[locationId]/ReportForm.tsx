@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import Link from "next/link";
+import { useActionState, useState } from "react";
 import {
   DESCRIPTION_MAX_LENGTH,
   ISSUE_TYPES,
@@ -23,33 +24,35 @@ const resourceKindLabel: Record<ReportableResourceKind, string> = {
   Printer: "Printer",
   "Water fountain": "Water fountain",
   Bathroom: "Bathroom",
+  General: "Facility",
 };
 
 export function ReportForm({ locationId, appliances, initialAppliance, initialArea }: Props) {
   const [state, formAction, pending] = useActionState(submitReport, initialState);
-  const [selectedAppliance, setSelectedAppliance] = useState(initialAppliance ?? "");
-  const [selectedArea, setSelectedArea] = useState(initialArea ?? "");
-  const [selectedIssue, setSelectedIssue] = useState("");
-  const resourceKind = getReportableResourceKind(selectedAppliance);
-  const issueOptions = resourceKind ? ISSUE_TYPES[resourceKind] : [];
-  const values = state.values;
+  return <ReportFields key={JSON.stringify([locationId, initialAppliance, initialArea, state.values])} locationId={locationId} appliances={appliances} initialAppliance={initialAppliance} initialArea={initialArea} state={state} formAction={formAction} pending={pending} />;
+}
 
-  useEffect(() => {
-    if (!values) return;
-    setSelectedAppliance(values.appliance);
-    setSelectedArea(values.area ?? "");
-    setSelectedIssue(values.issueType);
-  }, [values]);
+function ReportFields({ locationId, appliances, initialAppliance, initialArea, state, formAction, pending }: Props & {
+  state: SubmitReportState;
+  formAction: (formData: FormData) => void;
+  pending: boolean;
+}) {
+  const values = state.values;
+  const [selectedAppliance, setSelectedAppliance] = useState(values?.appliance ?? initialAppliance ?? "");
+  const [selectedArea, setSelectedArea] = useState(values?.area ?? initialArea ?? "");
+  const [selectedIssue, setSelectedIssue] = useState(values?.issueType ?? "");
+  const resourceKind = selectedAppliance ? getReportableResourceKind(selectedAppliance) ?? "General" : undefined;
+  const issueOptions = resourceKind ? ISSUE_TYPES[resourceKind] : [];
 
   if (state.status === "success") {
     return (
       <section className="report-success" aria-live="polite">
         <span className="report-success-mark" aria-hidden="true">✓</span>
         <span className="report-kicker">REPORT RECEIVED</span>
-        <h2>Thanks for looking out for Lerner.</h2>
+        <h2>Thanks for looking out for campus.</h2>
         <p>{state.message}</p>
         <div className="report-reference"><small>REFERENCE</small><strong>{state.reference}</strong></div>
-        <a className="report-submit report-return" href="/">Back to the campus map</a>
+        <Link className="report-submit report-return" href="/">Back to the campus map</Link>
       </section>
     );
   }
@@ -84,7 +87,7 @@ export function ReportForm({ locationId, appliances, initialAppliance, initialAr
           }}
           className="report-input"
         >
-          <option value="" disabled>Select a mapped resource</option>
+          <option value="" disabled>Select a facility or resource</option>
           {appliances.map((appliance) => <option key={appliance} value={appliance}>{appliance}</option>)}
         </select>
       </label>

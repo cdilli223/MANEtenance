@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { connection } from "next/server";
 import { getLocation, LOCATIONS } from "@/lib/locations";
 import { getReportableAreaLabels, getReportableResourceKind } from "@/lib/reports/report";
+import { getAuthenticatedUser, isAuthConfigured } from "@/lib/supabase/server";
 import { ReportForm } from "./ReportForm";
 
 export function generateStaticParams() {
@@ -20,6 +22,8 @@ export default function ReportPage(props: ReportPageProps) {
 }
 
 async function ReportContent({ params, searchParams }: Pick<ReportPageProps, "params" | "searchParams">) {
+  await connection();
+  if (!isAuthConfigured() || !await getAuthenticatedUser()) redirect("/sign-in");
   const { locationId } = await params;
   const query = await searchParams;
   const rawResource = Array.isArray(query.resource) ? query.resource[0] : query.resource;
@@ -55,12 +59,12 @@ async function ReportContent({ params, searchParams }: Pick<ReportPageProps, "pa
               <div>
                 <small>YOU’RE REPORTING</small>
                 <strong>{initialAppliance ?? "Choose a resource"}</strong>
-                <span>{[resourceKind, initialArea].filter(Boolean).join(" · ") || "Select a printer, water fountain, or bathroom"}</span>
+                <span>{[resourceKind, initialArea].filter(Boolean).join(" · ") || "Select a facility or resource"}</span>
               </div>
               {floor && <b className="report-floor-badge">FLOOR {floor}</b>}
             </div>
 
-            <Link href="/" className="report-map-hint">← Return to the floor map to choose an area</Link>
+            <Link href="/" className="report-map-hint">{location.id === "lerner-hall" ? "← Return to the floor map to choose an area" : "← Return to the campus map"}</Link>
           </section>
 
           <section className="report-form-card" aria-labelledby="report-form-title">

@@ -6,13 +6,12 @@
  * anyone can call it directly, not just through our form. That's why all
  * validation lives in createReport() rather than in the form.
  *
- * TODO: before going live, verify who the user is here (e.g. Supabase auth)
- * instead of trusting the name/UNI typed into the form.
  */
 "use server";
 
 import { ReportValidationError, type ReportInput } from "@/lib/reports/report";
 import { saveReportInput } from "@/lib/reports/service";
+import { getAuthenticatedUser, isAuthConfigured } from "@/lib/supabase/server";
 
 /** What the action returns to the form after each submission (read via useActionState). */
 export type SubmitReportState = {
@@ -48,6 +47,13 @@ export async function submitReport(
     issueType: String(formData.get("issueType") ?? ""),
     description: String(formData.get("description") ?? ""),
   };
+
+  if (!isAuthConfigured()) {
+    return { status: "error", message: "Sign-in is unavailable. Please contact the administrator.", values };
+  }
+  if (!await getAuthenticatedUser()) {
+    return { status: "error", message: "Please sign in before submitting a report.", values };
+  }
 
   try {
     const result = await saveReportInput(values);

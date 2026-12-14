@@ -1,8 +1,15 @@
 import { ReportValidationError, type ReportInput } from "@/lib/reports/report";
 import { saveReportInput } from "@/lib/reports/service";
+import { getAuthenticatedUser, isAuthConfigured } from "@/lib/supabase/server";
 
 /** JSON endpoint for the web form and future mobile clients. */
 export async function POST(request: Request) {
+  if (!isAuthConfigured()) {
+    return Response.json({ error: "Sign-in is unavailable. Please contact the administrator." }, { status: 503 });
+  }
+  if (!await getAuthenticatedUser()) {
+    return Response.json({ error: "Sign in before submitting a report." }, { status: 401 });
+  }
   let payload: unknown;
   try {
     payload = await request.json();

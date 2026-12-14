@@ -60,6 +60,44 @@
   transform: translateX(-50%);
 }
 
+.campus-card:has(.building-report-callout) .campus-image-wrap {
+  bottom: calc(116px + env(safe-area-inset-bottom));
+}
+
+.building-report-callout {
+  position: absolute;
+  z-index: 6;
+  right: 0;
+  bottom: calc(64px + env(safe-area-inset-bottom));
+  left: 0;
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 6px 12px;
+  background: #fdfbf2f2;
+  color: var(--forest);
+  font: 700 12px/1.3 'DM Sans', sans-serif;
+}
+
+.building-report-callout a,
+.directory-report-link {
+  color: var(--forest);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.building-report-callout button {
+  cursor: pointer;
+  font-size: 20px;
+}
+
+.directory-report-link {
+  display: block;
+  padding: 10px;
+}
+
 .building-illustration {
   transform-origin: 0 0;
   transition: transform 900ms cubic-bezier(.22, .68, .18, 1);
