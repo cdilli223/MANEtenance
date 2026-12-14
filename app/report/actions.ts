@@ -11,18 +11,15 @@
  */
 "use server";
 
-import { createReport, ReportValidationError, type ReportInput } from "@/lib/reports/report";
-import { createLocalReportStore } from "@/lib/reports/localReportStore";
-
-// The one place that decides where reports are saved. Swap this for a
-// Supabase-backed ReportStore later; nothing else needs to change.
-const store = createLocalReportStore();
+import { ReportValidationError, type ReportInput } from "@/lib/reports/report";
+import { saveReportInput } from "@/lib/reports/service";
 
 /** What the action returns to the form after each submission (read via useActionState). */
 export type SubmitReportState = {
   status: "idle" | "success" | "error";
   /** Shown under the submit button. */
   message: string;
+  reference?: string;
   /**
    * Sent back only on error so the form can refill what the user typed.
    * (React clears the form after every submission.)
@@ -47,13 +44,20 @@ export async function submitReport(
     uni: String(formData.get("uni") ?? ""),
     locationId: String(formData.get("locationId") ?? ""),
     appliance: String(formData.get("appliance") ?? ""),
+    area: String(formData.get("area") ?? ""),
+    issueType: String(formData.get("issueType") ?? ""),
     description: String(formData.get("description") ?? ""),
   };
 
   try {
-    const report = createReport(values);
-    await store.save(report);
-    return { status: "success", message: `Report submitted. Reference: ${report.id.slice(0, 8)}` };
+    const result = await saveReportInput(values);
+    return {
+      status: "success",
+      message: result.destination === "supabase"
+        ? "Your report has been sent to the facilities team."
+        : "Demo report saved locally. Configure Supabase to send it to the facilities team.",
+      reference: result.reference,
+    };
   } catch (err) {
     // Bad input: show the user exactly what to fix.
     if (err instanceof ReportValidationError) {

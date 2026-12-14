@@ -1,33 +1,82 @@
-/**
- * Report page for a single map location: /report/<locationId>
- * (e.g. /report/main-building). Users land here by clicking a point on the map.
- */
 import Link from "next/link";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { getLocation, LOCATIONS } from "@/lib/locations";
+import { getReportableAreaLabels, getReportableResourceKind } from "@/lib/reports/report";
 import { ReportForm } from "./ReportForm";
 
-/** Pre-renders one page per known location at build time. */
 export function generateStaticParams() {
-  return LOCATIONS.map((l) => ({ locationId: l.id }));
+  return LOCATIONS.map((location) => ({ locationId: location.id }));
 }
 
-export default async function ReportPage(props: PageProps<"/report/[locationId]">) {
-  // In this Next.js version `params` is a Promise and must be awaited.
-  const { locationId } = await props.params;
+type ReportPageProps = PageProps<"/report/[locationId]">;
+
+export default function ReportPage(props: ReportPageProps) {
+  return (
+    <Suspense fallback={<main className="report-page"><div className="report-loading">Opening report form…</div></main>}>
+      <ReportContent params={props.params} searchParams={props.searchParams} />
+    </Suspense>
+  );
+}
+
+async function ReportContent({ params, searchParams }: Pick<ReportPageProps, "params" | "searchParams">) {
+  const { locationId } = await params;
+  const query = await searchParams;
+  const rawResource = Array.isArray(query.resource) ? query.resource[0] : query.resource;
   const location = getLocation(locationId);
-  // Unknown id (e.g. a mistyped URL) shows Next's "not found" page.
-  // Note: with Cache Components enabled this streams with HTTP 200 + noindex,
-  // not a 404 status. That's expected; see Next's notFound() docs.
   if (!location) notFound();
 
+  // Never trust a query string to choose a reportable item. Only preselect a
+  // resource that belongs to this location's canonical resource list.
+  const initialAppliance = rawResource && location.appliances.includes(rawResource) ? rawResource : undefined;
+  const rawArea = Array.isArray(query.area) ? query.area[0] : query.area;
+  const initialArea = initialAppliance && rawArea && getReportableAreaLabels(location.id, initialAppliance).includes(rawArea)
+    ? rawArea
+    : undefined;
+  const resourceKind = initialAppliance ? getReportableResourceKind(initialAppliance) : undefined;
+  const floor = initialAppliance?.match(/lerner\s+(\d+)/i)?.[1];
+
   return (
-    <main className="flex flex-1 flex-col items-center gap-6 bg-zinc-50 px-4 py-16 font-sans text-black dark:bg-black dark:text-zinc-50">
-      <Link href="/" className="self-start text-sm text-zinc-600 underline sm:self-center dark:text-zinc-400">
-        ← Back to map
-      </Link>
-      <h1 className="text-2xl font-semibold">Report a problem at {location.name}</h1>
-      <ReportForm locationId={location.id} appliances={location.appliances} />
+    <main className="report-page">
+      <div className="report-shell">
+        <nav className="report-topline" aria-label="Report navigation">
+          <Link href="/" className="report-back">← Campus map</Link>
+          <Link href="/" className="report-wordmark"><span>MANEtenance</span><i>COLUMBIA CARES</i></Link>
+        </nav>
+
+        <div className="report-layout">
+          <section className="report-intro">
+            <span className="report-kicker">{floor ? `LER / 0${floor}` : "FACILITIES SUPPORT"} · REPORT AN ISSUE</span>
+            <h1>Help us keep<br />{location.name} running.</h1>
+            <p>Tell us what needs attention and the Columbia facilities team can follow up.</p>
+
+            <div className="report-selection">
+              <span className="report-selection-icon" aria-hidden="true">{resourceKind === "Printer" ? "P" : resourceKind === "Water fountain" ? "W" : resourceKind === "Bathroom" ? "R" : "+"}</span>
+              <div>
+                <small>YOU’RE REPORTING</small>
+                <strong>{initialAppliance ?? "Choose a resource"}</strong>
+                <span>{[resourceKind, initialArea].filter(Boolean).join(" · ") || "Select a printer, water fountain, or bathroom"}</span>
+              </div>
+              {floor && <b className="report-floor-badge">FLOOR {floor}</b>}
+            </div>
+
+            <Link href="/" className="report-map-hint">← Return to the floor map to choose an area</Link>
+          </section>
+
+          <section className="report-form-card" aria-labelledby="report-form-title">
+            <header className="report-card-heading">
+              <div>
+                <span className="report-kicker">01 / REPORT DETAILS</span>
+                <h2 id="report-form-title">What happened?</h2>
+              </div>
+              <span className="report-required-note">* REQUIRED</span>
+            </header>
+            <ReportForm key={JSON.stringify([location.id, initialAppliance, initialArea])} locationId={location.id} appliances={location.appliances} initialAppliance={initialAppliance} initialArea={initialArea} />
+          </section>
+        </div>
+
+        <footer className="report-footer"><span>MANE-TENANCE · COLUMBIA UNIVERSITY</span><span>THANK YOU FOR CARING FOR CAMPUS ✳</span></footer>
+      </div>
     </main>
   );
 }

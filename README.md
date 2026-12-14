@@ -28,9 +28,23 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
+## Report storage
+
+The report form records a resource, issue type, Columbia UNI, and optional details. In local development, reports are written to `reporting_tests/` unless Supabase is configured.
+
+To save reports to Supabase:
+
+1. Run `supabase/migrations/20261204000000_create_reports.sql` in the Supabase SQL editor.
+2. Copy `.env.example` to `.env.local` and set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
+3. Keep the service-role key server-only. It is used by the report Server Action to call Supabase's REST API and must not use a `NEXT_PUBLIC_` variable.
+
+Production requires both Supabase variables. Without them, submissions return an error instead of writing to ephemeral host storage.
+
+The app also exposes `POST /api/reports` for JSON clients. Required fields are `name`, `uni`, `locationId`, `appliance`, and `issueType`; `area` and `description` are optional. A successful response includes a short `reference`.
+
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The interface uses Press Start 2P for small retro labels and DM Sans for headings and form text.
 
 ## Learn More
 

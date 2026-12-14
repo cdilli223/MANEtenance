@@ -1,112 +1,123 @@
-/**
- * The report form. A Client Component because it uses useActionState to show
- * the result of each submission (success message or validation errors)
- * without a full page reload.
- *
- * The form still works with JavaScript disabled: React falls back to a
- * normal form POST to the same Server Action.
- */
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useState } from "react";
+import {
+  DESCRIPTION_MAX_LENGTH,
+  ISSUE_TYPES,
+  NAME_MAX_LENGTH,
+  getReportableResourceKind,
+  type ReportableResourceKind,
+} from "@/lib/reports/report";
 import { submitReport, type SubmitReportState } from "../actions";
-import { DESCRIPTION_MAX_LENGTH, NAME_MAX_LENGTH } from "@/lib/reports/report";
 
 const initialState: SubmitReportState = { status: "idle", message: "" };
 
-// Shared styling for all text inputs, the dropdown and the textarea.
-const inputClass =
-  "w-full rounded border border-zinc-300 bg-white px-3 py-2 text-black dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50";
-
 type Props = {
-  /** Which location this report is for. Submitted as a hidden field. */
   locationId: string;
-  /** Options for the "Broken printer" dropdown, from lib/locations.ts. */
   appliances: readonly string[];
+  initialAppliance?: string;
+  initialArea?: string;
 };
 
-export function ReportForm({ locationId, appliances }: Props) {
-  // state:      latest SubmitReportState returned by submitReport
-  // formAction: pass to <form action>; calls submitReport with the form data
-  // pending:    true while a submission is in flight (disables the button)
-  const [state, formAction, pending] = useActionState(submitReport, initialState);
+const resourceKindLabel: Record<ReportableResourceKind, string> = {
+  Printer: "Printer",
+  "Water fountain": "Water fountain",
+  Bathroom: "Bathroom",
+};
 
-  // React clears the form after each submission. On error, the action sends
-  // back what was typed; feeding it into `defaultValue` restores the fields.
-  // On success `values` is undefined, so the form comes back empty.
-  const v = state.values;
+export function ReportForm({ locationId, appliances, initialAppliance, initialArea }: Props) {
+  const [state, formAction, pending] = useActionState(submitReport, initialState);
+  const [selectedAppliance, setSelectedAppliance] = useState(initialAppliance ?? "");
+  const [selectedArea, setSelectedArea] = useState(initialArea ?? "");
+  const [selectedIssue, setSelectedIssue] = useState("");
+  const resourceKind = getReportableResourceKind(selectedAppliance);
+  const issueOptions = resourceKind ? ISSUE_TYPES[resourceKind] : [];
+  const values = state.values;
+
+  useEffect(() => {
+    if (!values) return;
+    setSelectedAppliance(values.appliance);
+    setSelectedArea(values.area ?? "");
+    setSelectedIssue(values.issueType);
+  }, [values]);
+
+  if (state.status === "success") {
+    return (
+      <section className="report-success" aria-live="polite">
+        <span className="report-success-mark" aria-hidden="true">✓</span>
+        <span className="report-kicker">REPORT RECEIVED</span>
+        <h2>Thanks for looking out for Lerner.</h2>
+        <p>{state.message}</p>
+        <div className="report-reference"><small>REFERENCE</small><strong>{state.reference}</strong></div>
+        <a className="report-submit report-return" href="/">Back to the campus map</a>
+      </section>
+    );
+  }
 
   return (
-    <form action={formAction} className="flex w-full max-w-md flex-col gap-4">
-      {/* Not user-editable, but still re-validated on the server since anyone can change it. */}
+    <form action={formAction} className="report-form">
       <input type="hidden" name="locationId" value={locationId} />
+      <input type="hidden" name="area" value={selectedArea} />
 
-      {/* `required` / `maxLength` only give users quick feedback; the real checks are in createReport(). */}
-      <label className="flex flex-col gap-1">
-        <span className="text-sm font-medium">Name</span>
-        <input name="name" required maxLength={NAME_MAX_LENGTH} defaultValue={v?.name} className={inputClass} />
-      </label>
+      <div className="report-fields-two">
+        <label className="report-field">
+          <span>Your name <i>REQUIRED</i></span>
+          <input name="name" autoComplete="name" required maxLength={NAME_MAX_LENGTH} defaultValue={values?.name} placeholder="Name" className="report-input" />
+        </label>
+        <label className="report-field">
+          <span>Columbia UNI <i>REQUIRED</i></span>
+          <input name="uni" required maxLength={7} pattern="[A-Za-z]{2,3}[0-9]{1,4}" autoCapitalize="none" autoComplete="username" defaultValue={values?.uni} placeholder="abc1234" className="report-input" />
+        </label>
+      </div>
 
-      <label className="flex flex-col gap-1">
-        <span className="text-sm font-medium">UNI</span>
-        <input name="uni" required placeholder="abc1234" defaultValue={v?.uni} className={inputClass} />
-      </label>
-
-      <label className="flex flex-col gap-1">
-        <span className="text-sm font-medium">Broken printer</span>
-        {/* Unlike text inputs, a <select> doesn't pick up a changed defaultValue,
-            so changing `key` remounts it to show the restored choice after an error. */}
+      <label className="report-field">
+        <span>Resource <i>REQUIRED</i></span>
         <select
-          key={v?.appliance ?? ""}
+          key={values?.appliance ?? initialAppliance ?? "empty"}
           name="appliance"
           required
-          defaultValue={v?.appliance ?? ""}
-          className={inputClass}
+          value={selectedAppliance}
+          onChange={(event) => {
+            setSelectedAppliance(event.target.value);
+            setSelectedArea("");
+            setSelectedIssue("");
+          }}
+          className="report-input"
         >
-          {/* Placeholder: value="" + disabled means `required` blocks submitting without a choice. */}
-          <option value="" disabled>
-            Select a printer
-          </option>
-          {appliances.map((a) => (
-            <option key={a} value={a}>
-              {a}
-            </option>
-          ))}
+          <option value="" disabled>Select a mapped resource</option>
+          {appliances.map((appliance) => <option key={appliance} value={appliance}>{appliance}</option>)}
         </select>
       </label>
 
-      <label className="flex flex-col gap-1">
-        <span className="text-sm font-medium">
-          Description <span className="font-normal text-zinc-500">(optional)</span>
-        </span>
-        <textarea
-          name="description"
-          rows={3}
-          maxLength={DESCRIPTION_MAX_LENGTH}
-          defaultValue={v?.description}
-          className={inputClass}
-        />
+      <label className="report-field">
+        <span>What needs attention? <i>REQUIRED</i></span>
+        <select
+          key={`${selectedAppliance}-${values?.issueType ?? ""}`}
+          name="issueType"
+          required
+          value={selectedIssue}
+          onChange={(event) => setSelectedIssue(event.target.value)}
+          disabled={!resourceKind}
+          className="report-input"
+        >
+          <option value="" disabled>{resourceKind ? `Choose a ${resourceKindLabel[resourceKind].toLowerCase()} issue` : "Choose a resource first"}</option>
+          {issueOptions.map((issue) => <option key={issue} value={issue}>{issue}</option>)}
+        </select>
       </label>
 
-      <button
-        type="submit"
-        disabled={pending}
-        className="rounded bg-black px-4 py-2 font-medium text-white disabled:opacity-50 dark:bg-zinc-50 dark:text-black"
-      >
-        {pending ? "Submitting…" : "Submit report"}
-      </button>
+      <label className="report-field">
+        <span>Details <i>OPTIONAL</i></span>
+        <textarea name="description" rows={4} maxLength={DESCRIPTION_MAX_LENGTH} defaultValue={values?.description} placeholder="Add a short description or tell us what you noticed." className="report-input report-textarea" />
+        <small className="report-field-note">Up to {DESCRIPTION_MAX_LENGTH} characters. Please avoid including sensitive information.</small>
+      </label>
 
-      {/* aria-live makes screen readers announce the result when it appears. */}
-      <p
-        aria-live="polite"
-        className={
-          state.status === "error"
-            ? "text-sm text-red-600 dark:text-red-400"
-            : "text-sm text-green-700 dark:text-green-400"
-        }
-      >
-        {state.message}
-      </p>
+      {state.status === "error" && <p className="report-feedback report-error" role="alert">{state.message}</p>}
+
+      <button type="submit" disabled={pending} className="report-submit">
+        <span>{pending ? "Sending report…" : "Send report"}</span>
+        <b aria-hidden="true">↗</b>
+      </button>
+      <p className="report-privacy-note">Your report is shared with the facilities team for follow-up.</p>
     </form>
   );
 }

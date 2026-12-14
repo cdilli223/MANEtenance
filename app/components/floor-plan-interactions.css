@@ -1,0 +1,49 @@
+.native-plan-region { cursor: pointer; outline: none; }
+.native-plan-region-hit { fill: transparent; pointer-events: all; }
+.native-plan-region .native-plan-room,
+.native-plan-region .native-plan-restroom > rect,
+.native-plan-region-hit {
+  stroke: #ffe477;
+  stroke-width: 4;
+  animation: native-plan-region-pulse 2.2s ease-in-out infinite;
+}
+.native-plan-region.is-active .native-plan-room,
+.native-plan-region.is-active .native-plan-restroom > rect,
+.native-plan-region.is-active .native-plan-computer-station .computer-monitor,
+.native-plan-region.is-active .native-plan-computer-station .computer-tower {
+  fill: #ffe477;
+  stroke: #173f3c;
+  stroke-width: 5;
+}
+.resource-legend .legend-item.is-active,
+.resource-legend .legend-item:focus-visible {
+  transform: translateX(2px);
+  border-color: #315c51;
+  background: #fff0a7;
+  box-shadow: inset 0 0 0 2px #315c51, 0 0 12px #fff0a799;
+  outline: none;
+}
+.native-plan-emblem { pointer-events: none; }
+.native-plan-emblem-coin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: native-plan-emblem-flip 2.4s linear infinite;
+}
+.native-plan-emblem circle { fill: #fff0a7; stroke: #173f3c; stroke-width: 4; paint-order: stroke fill; }
+.native-plan-emblem.emblem-printer circle { fill: #43c6d1; }
+.native-plan-emblem.emblem-water-fountain circle { fill: #51bda8; }
+.native-plan-emblem text { fill: #173f3c; font: 14px 'Press Start 2P', sans-serif; }
+@keyframes native-plan-region-pulse {
+  0%, 100% { filter: drop-shadow(0 0 0 #fff0a700); }
+  50% { filter: drop-shadow(0 0 12px #fff0a7) brightness(1.3); }
+}
+@keyframes native-plan-emblem-flip {
+  from { transform: perspective(180px) rotateY(0deg); }
+  to { transform: perspective(180px) rotateY(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .native-plan-region .native-plan-room,
+  .native-plan-region .native-plan-restroom > rect,
+  .native-plan-region-hit,
+  .native-plan-emblem-coin { animation: none; }
+}

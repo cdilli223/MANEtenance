@@ -1,9 +1,9 @@
 /**
  * ReportStore that writes each report to its own .txt file.
  *
- * FOR LOCAL TESTING ONLY. It writes to the server's disk, which does not
- * work on most hosts (e.g. Vercel's filesystem is read-only). Replace it
- * with a Supabase store before deploying. See store.ts.
+ * FOR LOCAL DEVELOPMENT ONLY. It is selected when Supabase is not configured
+ * outside production. Host filesystems are often ephemeral or read-only, so
+ * production submissions require the Supabase store.
  */
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -30,6 +30,8 @@ export function formatReport(report: Report): string {
     `UNI:         ${report.uni}`,
     `Location:    ${report.locationName} (${report.locationId})`,
     `Appliance:   ${report.appliance}`,
+    ...(report.area ? [`Area:        ${report.area}`] : []),
+    `Issue:       ${report.issueType}`,
     `Description: ${description}`,
     "",
   ].join("\n");

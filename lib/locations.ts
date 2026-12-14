@@ -1,12 +1,11 @@
+import { getFloorPlan } from "./floorPlans";
+
 /**
  * Reportable locations, shown as clickable points on the map (app/ReportMap.tsx).
  *
- * This list is the single source of truth for "where can things break and
- * what can break there":
- *   - the map draws one point per entry,
- *   - /report/[id] is generated for each entry,
- *   - the report form's dropdown lists that entry's `appliances`,
- *   - createReport() rejects any location/appliance not listed here.
+ * The native floor-plan pins provide each mapped Lerner resource name and
+ * location. This list carries those names into report-page generation and
+ * server-side report validation; the map legend renders directly from pins.
  *
  * HOW TO ADD A LOCATION: append an object below. `id` appears in the URL
  * (/report/<id>) and in saved reports, so keep it lowercase-with-dashes and
@@ -29,13 +28,27 @@ export type MapLocation = {
   appliances: readonly string[];
 };
 
+const lernerResources = [...new Set(
+  Array.from({ length: 8 }, (_, index) => index + 1).flatMap((floor) =>
+    getFloorPlan("lerner-hall", floor)?.pins.map((pin) => pin.resourceName) ?? [],
+  ),
+)];
+
 export const LOCATIONS: readonly MapLocation[] = [
+  // Kept for saved report links and the existing report validation examples.
   {
     id: "main-building",
     name: "Main Building",
     x: 50,
     y: 50,
     appliances: ["1st floor printer", "2nd floor printer", "3rd floor printer"],
+  },
+  {
+    id: "lerner-hall",
+    name: "Lerner Hall",
+    x: 16,
+    y: 92,
+    appliances: lernerResources,
   },
 ];
 
