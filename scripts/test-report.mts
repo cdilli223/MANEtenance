@@ -19,14 +19,14 @@ const samples = [
   {
     name: "Jane Doe",
     uni: "jd1234",
-    locationId: "main-building",
-    appliance: "3rd floor printer",
+    locationId: "butler-library",
+    appliance: "3rd Floor PawPrint Printer",
     description: "Paper jam in tray 2.\r\nShows error E-104.", // multi-line, Windows line ending
   },
   // Optional description omitted; uppercase UNI gets lowercased.
-  { name: "John Smith", uni: "JS567", locationId: "main-building", appliance: "1st floor printer" },
+  { name: "John Smith", uni: "JS567", locationId: "mudd", appliance: "Elevator" },
   // Invalid on purpose: shows validation reporting every problem at once.
-  { name: "", uni: "not-a-uni", locationId: "main-building", appliance: "4th floor printer" },
+  { name: "", uni: "not-a-uni", locationId: "butler-library", appliance: "Nonexistent appliance" },
 ];
 
 for (const input of samples) {
