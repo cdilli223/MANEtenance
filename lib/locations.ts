@@ -1,3 +1,5 @@
+import { getFloorPlan } from "./floorPlans.ts";
+
 /**
  * Reportable Columbia University Morningside Campus buildings, shown as
  * interactive clickable shapes on the campus map (app/ReportMap.tsx).
@@ -84,7 +86,23 @@ const COMMON_LIBRARY_FACILITIES = [
   "Scanner / Computer Workstation",
 ] as const;
 
+const lernerResources = [...new Set(
+  Array.from({ length: 8 }, (_, index) => index + 1).flatMap((floor) =>
+    getFloorPlan("lerner-hall", floor)?.pins.map((pin) => pin.resourceName) ?? [],
+  ),
+)];
+
 export const LOCATIONS: readonly MapLocation[] = [
+  {
+    id: "main-building",
+    name: "Main Building",
+    zone: "Mid Campus",
+    category: "Academic",
+    summary: "Legacy location for existing reports.",
+    x: 50,
+    y: 50,
+    appliances: ["1st floor printer", "2nd floor printer", "3rd floor printer"],
+  },
   // ── North Campus ──────────────────────────────────────────────────────────
   {
     id: "northwest-corner",
@@ -567,6 +585,7 @@ export const LOCATIONS: readonly MapLocation[] = [
     x: 19.1,
     y: 86.8,
     appliances: [
+      ...lernerResources,
       "PawPrint Printer",
       "Ferris Booth / Dining Area Fixture",
       "Mail Center / Package Locker",

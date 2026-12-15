@@ -3,7 +3,8 @@
  *
  * `createReport` is the ONLY place raw user input becomes a `Report`. It
  * validates and normalizes the input so every storage backend (local .txt
- * files now, Supabase later) receives the same well-formed shape. Never build
+ * files in development or Supabase REST in configured environments) receives
+ * the same well-formed shape. Never build
  * a `Report` object by hand; always go through `createReport`.
  *
  * Validation here is the real security boundary. The form's `required` /
@@ -15,6 +16,7 @@
 // directly with Node (which requires extensions). Next.js accepts it too,
 // thanks to `allowImportingTsExtensions` in tsconfig.json.
 import { getLocation } from "../locations.ts";
+import { getFloorPlan } from "../floorPlans.ts";
 
 /** A validated, ready-to-store report. */
 export type Report = {
@@ -32,6 +34,10 @@ export type Report = {
   locationName: string;
   /** The broken appliance at that location, e.g. "3rd floor printer". */
   appliance: string;
+  /** Mapped sub-location on the selected floor, such as "West restrooms". */
+  area?: string;
+  /** The issue reported for the selected resource. */
+  issueType: ReportIssueType;
   /** Optional free-text details. May span multiple lines. */
   description?: string;
   /** ISO-8601 UTC timestamp of when the report was created. */
@@ -44,8 +50,40 @@ export type ReportInput = {
   uni: string;
   locationId: string;
   appliance: string;
+  area?: string;
+  issueType: string;
   description?: string;
 };
+
+export const ISSUE_TYPES = {
+  Printer: ["Paper jam", "Printer offline", "Print quality", "Toner or ink", "Other"],
+  "Water fountain": ["No water", "Water leak", "Temperature issue", "Button or sensor", "Other"],
+  Bathroom: ["Plumbing", "Out of supplies", "Cleanliness", "Fixture not working", "Accessibility", "Other"],
+  General: ["Maintenance issue", "Other"],
+} as const;
+
+export type ReportableResourceKind = keyof typeof ISSUE_TYPES;
+export type ReportIssueType = (typeof ISSUE_TYPES)[ReportableResourceKind][number];
+
+/** Infer the resource category from the canonical appliance label. */
+export function getReportableResourceKind(appliance: string): ReportableResourceKind | undefined {
+  const normalized = appliance.trim().toLowerCase();
+  if (normalized.endsWith("printer")) return "Printer";
+  if (normalized.endsWith("water fountain")) return "Water fountain";
+  if (normalized.endsWith("bathroom")) return "Bathroom";
+  return undefined;
+}
+
+export function getReportableAreaLabels(locationId: string, appliance: string): string[] {
+  const floor = appliance.match(/^Lerner\s+(\d+)\s+/i)?.[1];
+  if (!floor) return [];
+
+  return [...new Set(
+    getFloorPlan(locationId, Number(floor))?.pins
+      .filter((pin) => pin.resourceName === appliance)
+      .map((pin) => pin.locationLabel) ?? [],
+  )];
+}
 
 // Exported so the form can mirror these limits with `maxLength`.
 export const NAME_MAX_LENGTH = 100;
@@ -85,6 +123,8 @@ export function createReport(input: ReportInput): Report {
   const uni = input.uni?.trim().toLowerCase() ?? "";
   const locationId = input.locationId?.trim() ?? "";
   const appliance = input.appliance?.trim() ?? "";
+  const area = input.area?.trim() || undefined;
+  const issueType = input.issueType?.trim() ?? "";
   // Browsers submit textarea newlines as "\r\n" but count them as one
   // character for `maxLength`. Normalizing first keeps both limits in sync.
   const description = input.description?.replace(/\r\n?/g, "\n").trim() || undefined;
@@ -102,6 +142,15 @@ export function createReport(input: ReportInput): Report {
   else if (location && !location.appliances.includes(appliance)) {
     issues.push(`"${appliance}" is not an appliance at ${location.name}`);
   }
+  const resourceKind = getReportableResourceKind(appliance) ?? "General";
+  if (!issueType) issues.push("issue type is required");
+  else if (!(ISSUE_TYPES[resourceKind] as readonly string[]).includes(issueType)) {
+    issues.push(`"${issueType}" is not a valid issue for ${resourceKind.toLowerCase()}s`);
+  }
+  if (area && area.length > 100) issues.push("area must be 100 characters or fewer");
+  else if (area && !getReportableAreaLabels(locationId, appliance).includes(area)) {
+    issues.push(`"${area}" is not a mapped area for "${appliance}"`);
+  }
   if (description && description.length > DESCRIPTION_MAX_LENGTH) {
     issues.push(`description must be ${DESCRIPTION_MAX_LENGTH} characters or fewer`);
   }
@@ -116,6 +165,8 @@ export function createReport(input: ReportInput): Report {
     locationId: location.id,
     locationName: location.name,
     appliance,
+    area,
+    issueType: issueType as ReportIssueType,
     description,
     createdAt: new Date().toISOString(),
   };

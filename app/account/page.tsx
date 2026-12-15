@@ -2,18 +2,14 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { createAuthClient } from "@/lib/supabase/server";
+import { getAuthenticatedUser, isAuthConfigured } from "@/lib/supabase/server";
 
 async function AccountDetails() {
     await connection();
 
-    const supabase = await createAuthClient();
-    const {
-        data: { user },
-        error,
-    } = await supabase.auth.getUser();
-
-    if (error || !user) redirect("/sign-in");
+    if (!isAuthConfigured()) redirect("/sign-in");
+    const user = await getAuthenticatedUser();
+    if (!user) redirect("/sign-in");
 
     const storedRewards: unknown = user.app_metadata.rewards_count;
     const rewardCount = storedRewards ?? 0;

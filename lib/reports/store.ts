@@ -5,9 +5,8 @@ import type { Report } from "./report";
  *
  * Code that submits reports (app/report/actions.ts) depends only on this
  * interface, not on a specific backend:
- *   - localReportStore.ts: writes .txt files to reporting_tests/ (current, for testing)
- *   - a Supabase store: TODO. Implement `save` with an insert into a
- *     `reports` table, then swap it in at the top of app/report/actions.ts.
+ *   - localReportStore.ts: writes .txt files to reporting_tests/ during local development
+ *   - supabaseReportStore.ts: inserts into public.reports through Supabase REST
  */
 export interface ReportStore {
   /**
