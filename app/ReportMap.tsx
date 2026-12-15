@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type RefObject, type WheelEvent as ReactWheelEvent } from "react";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent, type RefObject, type WheelEvent as ReactWheelEvent } from "react";
 import { ExtrudedBuilding, type BuildingModelDefinition, type MapPoint } from "./components/ExtrudedBuilding";
 import { FloorPlanMap } from "./components/FloorPlanMap";
 import { PixelLion } from "./components/PixelLion";
 import { getFloorPlan, type Resource } from "@/lib/floorPlans";
 import { getLocation } from "@/lib/locations";
+import { getRewardsServerSnapshot, getRewardsSnapshot, subscribeRewards } from "@/lib/rewards";
 import "./components/responsive-map.css";
 
 const floors = Object.fromEntries(
@@ -169,6 +170,19 @@ function LernerHologram({ camera, focusedFloor, onFloorSelect, onFloorTrace, flo
 }
 
 export function ReportMap({ isGuest }: { isGuest: boolean }) {
+  const rewards = useSyncExternalStore(
+    subscribeRewards,
+    getRewardsSnapshot,
+    getRewardsServerSnapshot,
+  );
+  const avatarLabel = rewards.name
+    ? rewards.name
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((part) => part[0]?.toUpperCase() ?? "")
+        .join("")
+    : "♙";
   const [stage, setStage] = useState<"campus" | "building" | "floor">("campus");
   const [floor, setFloor] = useState(1);
   const [floorChosen, setFloorChosen] = useState(false);
@@ -420,9 +434,15 @@ export function ReportMap({ isGuest }: { isGuest: boolean }) {
       <header className="topbar">
         <Link href="/" className="brand-mark" aria-label="Mane-tenance home"><PixelLion /></Link>
         <div className="topbar-title"><strong>MANEtenance</strong><span className="eyebrow">COLUMBIA CARES</span></div>
-        <div className="topbar-right">{isGuest
-          ? <Link href="/sign-in" className="guest-sign-in">Sign in</Link>
-          : <><span className="xp-pill">★ 250&nbsp; XP</span><Link href="/account" className="avatar" aria-label="Your account">♙</Link></>}</div>
+        <div className="topbar-right">
+          {isGuest && <Link href="/sign-in" className="guest-sign-in">Sign in</Link>}
+          <Link href="/account" className="xp-pill" aria-label={`Profile points: ${rewards.stars} XP`}>
+            ★ {rewards.stars.toLocaleString()}&nbsp; XP
+          </Link>
+          <Link href="/account" className="avatar" aria-label="Your profile">
+            {avatarLabel}
+          </Link>
+        </div>
       </header>
 
       <div className="map-content">
