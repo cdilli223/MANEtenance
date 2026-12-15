@@ -3,6 +3,7 @@ import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { isAuthSessionMissingError } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
+import { isEligibleColumbiaUser } from "./columbiaEmail";
 
 export function isAuthConfigured() {
     return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim());
@@ -42,5 +43,5 @@ export async function getAuthenticatedUser() {
         if (isAuthSessionMissingError(error) || error.status === 401 || error.status === 403) return null;
         throw error;
     }
-    return user;
+    return isEligibleColumbiaUser(user) ? user : null;
 }

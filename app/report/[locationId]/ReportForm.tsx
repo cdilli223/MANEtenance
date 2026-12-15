@@ -120,7 +120,7 @@ function ReportFields({ locationId, appliances, initialAppliance, initialArea, s
         <span>{pending ? "Sending report…" : "Send report"}</span>
         <b aria-hidden="true">↗</b>
       </button>
-      <p className="report-privacy-note">Your report is shared with the facilities team for follow-up.</p>
+      <p className="report-privacy-note">Your report is saved in MANEtenance; it is not automatically sent to Columbia facilities.</p>
     </form>
   );
 }

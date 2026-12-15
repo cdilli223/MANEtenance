@@ -1,14 +1,15 @@
 import { ReportValidationError, type ReportInput } from "@/lib/reports/report";
 import { saveReportInput } from "@/lib/reports/service";
-import { getAuthenticatedUser, isAuthConfigured } from "@/lib/supabase/server";
+import { getAccessMode } from "@/lib/access";
 
 /** JSON endpoint for the web form and future mobile clients. */
 export async function POST(request: Request) {
-  if (!isAuthConfigured()) {
-    return Response.json({ error: "Sign-in is unavailable. Please contact the administrator." }, { status: 503 });
+  const access = await getAccessMode();
+  if (!access) {
+    return Response.json({ error: "Sign in or continue as a guest before submitting a report." }, { status: 401 });
   }
-  if (!await getAuthenticatedUser()) {
-    return Response.json({ error: "Sign in before submitting a report." }, { status: 401 });
+  if (access === "guest" && request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
+    return Response.json({ error: "Guest reports must use application/json." }, { status: 415 });
   }
   let payload: unknown;
   try {
@@ -38,8 +39,8 @@ export async function POST(request: Request) {
     return Response.json({
       reference: result.reference,
       message: result.destination === "supabase"
-        ? "Your report has been sent to the facilities team."
-        : "Demo report saved locally. Configure Supabase to send it to the facilities team.",
+        ? "Your report has been saved."
+        : "Demo report saved locally.",
     }, { status: 201 });
   } catch (error) {
     if (error instanceof ReportValidationError) {

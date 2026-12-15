@@ -11,7 +11,8 @@
 
 import { ReportValidationError, type ReportInput } from "@/lib/reports/report";
 import { saveReportInput } from "@/lib/reports/service";
-import { getAuthenticatedUser, isAuthConfigured } from "@/lib/supabase/server";
+import { getAccessMode } from "@/lib/access";
+import { isAuthConfigured } from "@/lib/supabase/server";
 
 /** What the action returns to the form after each submission (read via useActionState). */
 export type SubmitReportState = {
@@ -48,11 +49,8 @@ export async function submitReport(
     description: String(formData.get("description") ?? ""),
   };
 
-  if (!isAuthConfigured()) {
-    return { status: "error", message: "Sign-in is unavailable. Please contact the administrator.", values };
-  }
-  if (!await getAuthenticatedUser()) {
-    return { status: "error", message: "Please sign in before submitting a report.", values };
+  if (!await getAccessMode()) {
+    return { status: "error", message: isAuthConfigured() ? "Please sign in or continue as a guest before submitting a report." : "Please continue as a guest before submitting a report.", values };
   }
 
   try {
@@ -60,8 +58,8 @@ export async function submitReport(
     return {
       status: "success",
       message: result.destination === "supabase"
-        ? "Your report has been sent to the facilities team."
-        : "Demo report saved locally. Configure Supabase to send it to the facilities team.",
+        ? "Your report has been saved."
+        : "Demo report saved locally.",
       reference: result.reference,
     };
   } catch (err) {

@@ -4,7 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { getLocation, LOCATIONS } from "@/lib/locations";
 import { getReportableAreaLabels, getReportableResourceKind } from "@/lib/reports/report";
-import { getAuthenticatedUser, isAuthConfigured } from "@/lib/supabase/server";
+import { getAccessMode } from "@/lib/access";
 import { ReportForm } from "./ReportForm";
 
 export function generateStaticParams() {
@@ -23,7 +23,7 @@ export default function ReportPage(props: ReportPageProps) {
 
 async function ReportContent({ params, searchParams }: Pick<ReportPageProps, "params" | "searchParams">) {
   await connection();
-  if (!isAuthConfigured() || !await getAuthenticatedUser()) redirect("/sign-in");
+  if (!await getAccessMode()) redirect("/sign-in");
   const { locationId } = await params;
   const query = await searchParams;
   const rawResource = Array.isArray(query.resource) ? query.resource[0] : query.resource;
@@ -52,7 +52,7 @@ async function ReportContent({ params, searchParams }: Pick<ReportPageProps, "pa
           <section className="report-intro">
             <span className="report-kicker">{floor ? `LER / 0${floor}` : "FACILITIES SUPPORT"} · REPORT AN ISSUE</span>
             <h1>Help us keep<br />{location.name} running.</h1>
-            <p>Tell us what needs attention and the Columbia facilities team can follow up.</p>
+            <p>Tell us what needs attention so it can be recorded in MANEtenance.</p>
 
             <div className="report-selection">
               <span className="report-selection-icon" aria-hidden="true">{resourceKind === "Printer" ? "P" : resourceKind === "Water fountain" ? "W" : resourceKind === "Bathroom" ? "R" : "+"}</span>

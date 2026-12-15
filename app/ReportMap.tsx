@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type RefObject, type WheelEvent as ReactWheelEvent } from "react";
 import { ExtrudedBuilding, type BuildingModelDefinition, type MapPoint } from "./components/ExtrudedBuilding";
 import { FloorPlanMap } from "./components/FloorPlanMap";
+import { PixelLion } from "./components/PixelLion";
 import { getFloorPlan, type Resource } from "@/lib/floorPlans";
 import { getLocation } from "@/lib/locations";
 import "./components/responsive-map.css";
@@ -35,10 +36,6 @@ const lernerFootprint = {
   height: Math.max(...lernerFootprintPoints.map(({ y }) => y)) - Math.min(...lernerFootprintPoints.map(({ y }) => y)),
 };
 const lernerFootprintPath = lernerFootprintPoints.map((point, index) => `${index === 0 ? "M" : "L"}${point.x} ${point.y}`).join("") + "Z";
-
-function PixelLion() {
-  return <span className="pixel-lion" aria-hidden="true"><i className="lion-ear lion-ear-left" /><i className="lion-ear lion-ear-right" /><i className="lion-mane"><i className="lion-face"><i className="lion-eye lion-eye-left" /><i className="lion-eye lion-eye-right" /><i className="lion-snout">w</i></i></i></span>;
-}
 
 const campusBuildings: { name: string; x: number; y: number; lerner?: boolean }[] = [
   { name: "Northwest Corner", x: 0.14, y: 0.12 }, { name: "Pupin", x: 0.33, y: 0.07 },
@@ -171,7 +168,7 @@ function LernerHologram({ camera, focusedFloor, onFloorSelect, onFloorTrace, flo
   </div>;
 }
 
-export function ReportMap() {
+export function ReportMap({ isGuest }: { isGuest: boolean }) {
   const [stage, setStage] = useState<"campus" | "building" | "floor">("campus");
   const [floor, setFloor] = useState(1);
   const [floorChosen, setFloorChosen] = useState(false);
@@ -423,7 +420,9 @@ export function ReportMap() {
       <header className="topbar">
         <Link href="/" className="brand-mark" aria-label="Mane-tenance home"><PixelLion /></Link>
         <div className="topbar-title"><strong>MANEtenance</strong><span className="eyebrow">COLUMBIA CARES</span></div>
-        <div className="topbar-right"><span className="xp-pill">★ 250&nbsp; XP</span><Link href="/account" className="avatar" aria-label="Your account">♙</Link></div>
+        <div className="topbar-right">{isGuest
+          ? <Link href="/sign-in" className="guest-sign-in">Sign in</Link>
+          : <><span className="xp-pill">★ 250&nbsp; XP</span><Link href="/account" className="avatar" aria-label="Your account">♙</Link></>}</div>
       </header>
 
       <div className="map-content">

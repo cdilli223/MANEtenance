@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
-import { getAuthenticatedUser, isAuthConfigured } from "@/lib/supabase/server";
+import { getAccessMode } from "@/lib/access";
 import { ReportMap } from "./ReportMap";
 
 export default function Home() {
@@ -10,6 +10,7 @@ export default function Home() {
 
 async function AuthenticatedMap() {
   await connection();
-  if (!isAuthConfigured() || !await getAuthenticatedUser()) redirect("/sign-in");
-  return <ReportMap />;
+  const access = await getAccessMode();
+  if (!access) redirect("/sign-in");
+  return <ReportMap isGuest={access === "guest"} />;
 }

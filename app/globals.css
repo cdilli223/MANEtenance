@@ -46,6 +46,7 @@ body { margin: 0; background: #dce9e8; color: var(--ink); font-family: 'DM Sans'
 .eyebrow { font: 7px 'Press Start 2P', sans-serif; letter-spacing: .5px; }
 .topbar-title .eyebrow { color: #75877e; font-size: 10px; }
 .topbar-right { display: flex; align-items: center; gap: 13px; margin-left: auto; }
+.guest-sign-in { color: var(--forest); font-size: 13px; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
 .xp-pill { padding: 10px 16px; border: 3px solid #d8ae39; border-radius: 24px; background: #fff0bd; box-shadow: 2px 2px 0 var(--forest); color: #755d1e; font-size: 13px; font-weight: 900; }
 .avatar { width: 45px; height: 45px; display: grid; place-items: center; border: 3px solid var(--forest); border-radius: 50%; background: #64a9ce; box-shadow: 2px 2px 0 var(--forest); color: white; font-weight: 900; }
 .map-content { width: 100%; max-width: 760px; margin: 0 auto; padding: 12px 20px 18px; }
