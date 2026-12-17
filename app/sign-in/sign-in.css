@@ -36,6 +36,9 @@
 .sign-in-form button { display: flex; justify-content: center; align-items: center; gap: 10px; min-height: 49px; margin-top: 3px; border: 2px solid #173b39; border-radius: 10px; background: #315c51; box-shadow: 0 4px 0 #173b39; color: white; cursor: pointer; font-size: 14px; font-weight: 800; }
 .sign-in-form button:hover:not(:disabled) { background: #244b42; }
 .sign-in-form button:disabled { cursor: not-allowed; opacity: .6; }
+.sign-in-google-form { margin-bottom: 20px; }
+.sign-in-google-form button { background: white; box-shadow: none; color: #173b39; }
+.sign-in-google-form button:hover:not(:disabled) { background: #f0f9fc; }
 .sign-in-signup { margin: 24px 0 0; text-align: center; color: #597069; font-size: 13px; }
 .sign-in-signup a { color: #315c51; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
 .sign-in-divider { display: flex; align-items: center; gap: 12px; margin: 22px 0; color: #82918c; font-size: 10px; font-weight: 800; }

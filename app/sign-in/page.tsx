@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { Suspense } from "react";
 import { createAuthClient, isAuthConfigured } from "@/lib/supabase/server";
+import { getAuthCallbackUrl } from "@/lib/supabase/callbackUrl";
 import { isColumbiaEmail, isEligibleColumbiaUser } from "@/lib/supabase/columbiaEmail";
 import { clearGuestSession, startGuestSession } from "@/lib/access";
 import { PixelLion } from "../components/PixelLion";
@@ -36,6 +37,25 @@ async function continueAsGuest() {
     redirect("/");
 }
 
+async function signInWithGoogle() {
+    "use server";
+
+    const redirectTo = getAuthCallbackUrl();
+    if (!isAuthConfigured() || !redirectTo) redirect("/sign-in?error=google");
+
+    const supabase = await createAuthClient({ writable: true });
+    const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo, queryParams: { hd: "columbia.edu" } },
+    });
+    if (error || !data.url) {
+        console.error("Supabase Google sign-in failed", { code: error?.code, status: error?.status });
+        redirect("/sign-in?error=google");
+    }
+
+    redirect(data.url);
+}
+
 type SignInProps = PageProps<"/sign-in">;
 
 async function SignInError({ searchParams }: SignInProps) {
@@ -44,7 +64,8 @@ async function SignInError({ searchParams }: SignInProps) {
     if (error === "1") return <p role="alert">Couldn’t sign in. Check your email and password, then try again.</p>;
     if (error === "domain") return <p role="alert">Use a Columbia email address ending in @columbia.edu.</p>;
     if (error === "unconfirmed") return <p role="alert">Confirm your email before signing in.</p>;
-    if (error === "confirmation") return <p role="alert">The confirmation link could not be completed. Try signing in or creating your account again.</p>;
+    if (error === "confirmation") return <p role="alert">The sign-in link could not be completed. Try signing in or creating your account again.</p>;
+    if (error === "google") return <p role="alert">Google sign-in couldn’t be completed. Try again with your Columbia account.</p>;
     if (error === "service") return <p role="alert">Sign-in is unavailable. Please try again later.</p>;
     if (registered === "1") return <p role="status">If this email can be registered, check your inbox for a confirmation link. Open it in this browser.</p>;
     return null;
@@ -52,6 +73,7 @@ async function SignInError({ searchParams }: SignInProps) {
 
 export default function SignInPage(props: SignInProps) {
     const configured = isAuthConfigured();
+    const googleConfigured = configured && Boolean(getAuthCallbackUrl());
     return (
         <main className="sign-in-page">
             <section className="sign-in-content" aria-labelledby="sign-in-title">
@@ -79,7 +101,11 @@ export default function SignInPage(props: SignInProps) {
                     <div className="sign-in-message">
                         <Suspense fallback={null}><SignInError {...props} /></Suspense>
                         {!configured && <p role="alert">Sign-in is unavailable. The administrator must configure Supabase Auth.</p>}
+                        {configured && !googleConfigured && <p role="alert">Google sign-in requires the app URL to be configured.</p>}
                     </div>
+                    <form action={signInWithGoogle} className="sign-in-form sign-in-google-form">
+                        <button type="submit" disabled={!googleConfigured}>Continue with Google</button>
+                    </form>
                     <form action={signIn} className="sign-in-form">
                         <label>
                             Email

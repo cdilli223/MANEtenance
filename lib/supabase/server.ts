@@ -1,6 +1,6 @@
 import "server-only";
 
-import { createServerClient } from "@supabase/ssr";
+import { createServerClient, type SetAllCookies } from "@supabase/ssr";
 import { isAuthSessionMissingError } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { isEligibleColumbiaUser } from "./columbiaEmail";
@@ -9,7 +9,10 @@ export function isAuthConfigured() {
     return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim());
 }
 
-export async function createAuthClient({ writable = false } = {}) {
+export async function createAuthClient({
+    writable = false,
+    setCookies,
+}: { writable?: boolean; setCookies?: SetAllCookies } = {}) {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
     const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim();
     if (!url || !publishableKey) {
@@ -24,7 +27,8 @@ export async function createAuthClient({ writable = false } = {}) {
         {
             cookies: {
                 getAll: () => cookieStore.getAll(),
-                setAll(cookiesToSet) {
+                setAll(cookiesToSet, headers) {
+                    if (setCookies) return setCookies(cookiesToSet, headers);
                     if (!writable) return;
 
                     for (const { name, value, options } of cookiesToSet) {

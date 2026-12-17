@@ -4,23 +4,45 @@ import { isColumbiaEmail, isEligibleColumbiaUser } from "@/lib/supabase/columbia
 import { clearGuestSession } from "@/lib/access";
 
 export async function GET(request: NextRequest) {
-    const code = request.nextUrl.searchParams.get("code");
-    if (!code || !isAuthConfigured()) {
-        return NextResponse.redirect(new URL("/sign-in?error=confirmation", request.url));
+    const { searchParams } = request.nextUrl;
+    const redirectTo = (path: string) => new NextResponse(null, {
+        status: 303,
+        headers: { Location: path, "Cache-Control": "no-store" },
+    });
+
+    if (searchParams.get("error") === "access_denied" && !searchParams.has("error_code")) {
+        return redirectTo("/sign-in?error=google");
     }
 
-    const supabase = await createAuthClient({ writable: true });
+    const code = searchParams.get("code");
+    if (searchParams.has("error") || !code || !isAuthConfigured()) {
+        return redirectTo("/sign-in?error=confirmation");
+    }
+
+    // Commit the exchanged session only by returning this response after validation.
+    const sessionResponse = redirectTo("/");
+    const supabase = await createAuthClient({
+        setCookies(cookiesToSet, headers) {
+            for (const { name, value, options } of cookiesToSet) {
+                sessionResponse.cookies.set(name, value, options);
+            }
+            for (const [name, value] of Object.entries(headers)) {
+                sessionResponse.headers.set(name, value);
+            }
+        },
+    });
+
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
     if (error) {
-        console.error("Supabase confirmation failed", { code: error.code, status: error.status });
-        return NextResponse.redirect(new URL("/sign-in?error=confirmation", request.url));
+        console.error("Supabase auth callback failed", { code: error.code, status: error.status });
+        return redirectTo("/sign-in?error=confirmation");
     }
     if (!isColumbiaEmail(data.user?.email)) {
-        return NextResponse.redirect(new URL("/sign-in?error=domain", request.url));
+        return redirectTo("/sign-in?error=domain");
     }
     if (!isEligibleColumbiaUser(data.user)) {
-        return NextResponse.redirect(new URL("/sign-in?error=unconfirmed", request.url));
+        return redirectTo("/sign-in?error=unconfirmed");
     }
     await clearGuestSession();
-    return NextResponse.redirect(new URL("/", request.url));
+    return sessionResponse;
 }

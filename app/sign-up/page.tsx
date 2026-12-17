@@ -2,17 +2,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { createAuthClient, isAuthConfigured } from "@/lib/supabase/server";
+import { getAuthCallbackUrl } from "@/lib/supabase/callbackUrl";
 import { isColumbiaEmail, isEligibleColumbiaUser } from "@/lib/supabase/columbiaEmail";
 import { clearGuestSession } from "@/lib/access";
-
-function getCallbackUrl() {
-    const siteUrl = process.env.APP_URL?.trim() || (process.env.NODE_ENV === "development" ? "http://localhost:3000" : "");
-    if (!URL.canParse(siteUrl)) return null;
-    const url = new URL(siteUrl);
-    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || url.pathname !== "/" || url.search || url.hash) return null;
-    if (process.env.NODE_ENV === "production" && url.protocol !== "https:") return null;
-    return new URL("/auth/callback", url).toString();
-}
 
 async function signUp(formData: FormData) {
     "use server";
@@ -22,7 +14,7 @@ async function signUp(formData: FormData) {
     const confirmPassword = String(formData.get("confirmPassword") ?? "");
     if (!email || password.length < 6 || password !== confirmPassword) redirect("/sign-up?error=invalid");
     if (!isColumbiaEmail(email)) redirect("/sign-up?error=domain");
-    const emailRedirectTo = getCallbackUrl();
+    const emailRedirectTo = getAuthCallbackUrl();
     if (!isAuthConfigured() || !emailRedirectTo) redirect("/sign-up?error=service");
 
     const supabase = await createAuthClient({ writable: true });
@@ -50,7 +42,7 @@ async function SignUpError({ searchParams }: PageProps<"/sign-up">) {
 }
 
 export default function SignUpPage(props: PageProps<"/sign-up">) {
-    const configured = isAuthConfigured() && Boolean(getCallbackUrl());
+    const configured = isAuthConfigured() && Boolean(getAuthCallbackUrl());
     return (
         <main className="mx-auto w-full max-w-sm space-y-4 px-4 py-12">
             <h1 className="text-2xl font-semibold">Create an account</h1>
